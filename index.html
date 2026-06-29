@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Node Field Manual — Node.js + Express, from zero to deployed</title>
+<meta name="description" content="A beginner-to-pro single-page guide to Node.js and Express: setup, templates, a calculator app, SQLite login, Docker, and hosting." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<script>
+  // Apply saved theme before paint to avoid a flash. Default: dark.
+  (function () {
+    try {
+      var t = localStorage.getItem('nfm-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  })();
+</script>
+<style>
+  :root {
+    --bg: #0E1116;
+    --bg-elev: #161B22;
+    --bg-side: #10141A;
+    --bg-code: #0B0E14;
+    --bg-code-head: #11161F;
+    --text: #E6EDF3;
+    --text-dim: #9BA7B4;
+    --text-faint: #6B7684;
+    --border: #232B36;
+    --border-soft: #1A212B;
+    --accent: #56D364;
+    --accent-strong: #3FB950;
+    --accent-soft: rgba(86, 211, 100, 0.12);
+    --amber: #F2C14E;
+    --amber-soft: rgba(242, 193, 78, 0.14);
+    --link: #6FD0FF;
+    --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    --radius: 14px;
+    --maxw: 880px;
+    --side-w: 290px;
+    --top-h: 64px;
+    --scroll-thumb: #2C3441;
+    --scroll-thumb-hover: #3C4654;
+    /* code token colors (code panels stay dark in both themes) */
+    --code-text: #D7E0EA;
+    --tok-comment: #6A8A6F;
+    --tok-string: #E5C07B;
+  }
+  [data-theme="light"] {
+    --bg: #FBFCFE;
+    --bg-elev: #FFFFFF;
+    --bg-side: #F3F5F9;
+    --bg-code: #0E1320;
+    --bg-code-head: #171D2B;
+    --text: #1A2230;
+    --text-dim: #56617A;
+    --text-faint: #8A95A8;
+    --border: #E3E8F0;
+    --border-soft: #ECEFF5;
+    --accent: #1C9B4B;
+    --accent-strong: #15803D;
+    --accent-soft: rgba(28, 155, 75, 0.10);
+    --amber: #B7791F;
+    --amber-soft: rgba(183, 121, 31, 0.12);
+    --link: #0E7490;
+    --shadow: 0 18px 50px rgba(20, 30, 50, 0.10);
+    --scroll-thumb: #C9D2DE;
+    --scroll-thumb-hover: #AEB9C8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Themed scrollbars (adapt to dark / light) */
+  * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); background-clip: padding-box; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  /* Code panels stay dark in both themes, so give them a matching thumb */
+  .cmd pre { scrollbar-color: #3A434F transparent; }
+  .cmd pre::-webkit-scrollbar-thumb { background: #3A434F; }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    height: var(--top-h);
+    display: flex; align-items: center; gap: 1rem;
+    padding: 0 1.25rem;
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .brand { display: flex; align-items: center; gap: 0.6rem; font-family: "Space Grotesk", sans-serif; font-weight: 700; letter-spacing: -0.01em; }
+  .brand .logo {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+    display: grid; place-items: center; color: #06210C; font-weight: 800; font-size: 0.95rem;
+    box-shadow: 0 0 0 1px rgba(86,211,100,0.3), 0 6px 18px rgba(63,185,80,0.35);
+  }
+  .brand small { color: var(--text-faint); font-weight: 500; font-family: "JetBrains Mono", monospace; font-size: 0.7rem; }
+  .topbar .spacer { flex: 1; }
+  .icon-btn {
+    display: inline-grid; place-items: center;
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--bg-elev); color: var(--text);
+    border: 1px solid var(--border); cursor: pointer;
+    transition: border-color .15s, transform .15s;
+  }
+  .icon-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .nav-toggle { display: none; }
+
+  /* ---------- Shell ---------- */
+  .shell { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); gap: 0; max-width: 1280px; margin: 0 auto; }
+
+  .sidebar {
+    position: sticky; top: var(--top-h);
+    align-self: start;
+    height: calc(100vh - var(--top-h));
+    overflow-y: auto;
+    padding: 1.5rem 1rem 3rem 1.25rem;
+    border-right: 1px solid var(--border-soft);
+  }
+  .toc-title { font-family: "JetBrains Mono", monospace; font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-faint); margin: 0 0 0.9rem 0.4rem; }
+  .toc { display: flex; flex-direction: column; gap: 1px; }
+  .toc a {
+    display: flex; align-items: baseline; gap: 0.7rem;
+    padding: 0.5rem 0.7rem; border-radius: 9px;
+    color: var(--text-dim); text-decoration: none; font-size: 0.9rem;
+    border: 1px solid transparent;
+    transition: background .15s, color .15s;
+  }
+  .toc a:hover { background: var(--bg-elev); color: var(--text); }
+  .toc a .num { font-family: "JetBrains Mono", monospace; font-size: 0.72rem; color: var(--text-faint); min-width: 1.6em; }
+  .toc a.active { background: var(--accent-soft); color: var(--text); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+  .toc a.active .num { color: var(--accent); }
+
+  /* ---------- Content ---------- */
+  .content { padding: 0 2.5rem 6rem; min-width: 0; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; }
+
+  /* Hero */
+  .hero { padding: 4rem 0 3rem; border-bottom: 1px solid var(--border-soft); }
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: 0.74rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); display: inline-flex; align-items: center; gap: 0.55rem; }
+  .eyebrow::before { content: ""; width: 26px; height: 1px; background: var(--accent); display: inline-block; }
+  .hero h1 { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: clamp(2.3rem, 5vw, 3.6rem); line-height: 1.04; letter-spacing: -0.02em; margin: 1.1rem 0 1rem; }
+  .hero h1 .hl { color: var(--accent); }
+  .hero p.lead { font-size: 1.12rem; color: var(--text-dim); max-width: 38em; }
+  .hero .chips { margin-top: 1.6rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chip { font-family: "JetBrains Mono", monospace; font-size: 0.74rem; padding: 0.35rem 0.7rem; border-radius: 999px; border: 1px solid var(--border); color: var(--text-dim); background: var(--bg-elev); }
+  .chip b { color: var(--amber); font-weight: 600; }
+
+  /* Hero terminal */
+  .hero-term { margin-top: 2.2rem; }
+
+  /* Chapters */
+  .chapter { padding: 3.4rem 0; border-bottom: 1px solid var(--border-soft); }
+  .chapter:last-of-type { border-bottom: none; }
+  .ch-eyebrow { font-family: "JetBrains Mono", monospace; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-faint); }
+  .ch-eyebrow b { color: var(--accent); }
+  .chapter h2 { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: clamp(1.7rem, 3vw, 2.2rem); letter-spacing: -0.015em; margin: 0.5rem 0 1rem; line-height: 1.1; }
+  .chapter h3 { font-family: "Space Grotesk", sans-serif; font-weight: 600; font-size: 1.2rem; margin: 2rem 0 0.6rem; letter-spacing: -0.01em; }
+  .chapter p { margin: 0.9rem 0; color: var(--text); }
+  .chapter p.muted, .muted { color: var(--text-dim); }
+  .chapter ul, .chapter ol { margin: 0.9rem 0 0.9rem 1.3rem; color: var(--text); }
+  .chapter li { margin: 0.4rem 0; }
+  a { color: var(--link); }
+
+  /* Inline code */
+  code.ic, .chapter li code, .chapter p code, td code {
+    font-family: "JetBrains Mono", monospace; font-size: 0.84em;
+    background: var(--accent-soft); color: var(--text);
+    padding: 0.12em 0.42em; border-radius: 6px; border: 1px solid var(--border-soft);
+    word-break: break-word;
+  }
+
+  /* Code / terminal blocks */
+  .cmd { margin: 1.1rem 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg-code); box-shadow: var(--shadow); }
+  .cmd__bar { display: flex; align-items: center; gap: 0.45rem; padding: 0.55rem 0.85rem; background: var(--bg-code-head); border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+  .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
+  .cmd__label { margin-left: 0.5rem; font-family: "JetBrains Mono", monospace; font-size: 0.7rem; color: #8a95a8; letter-spacing: 0.04em; }
+  .cmd__copy {
+    margin-left: auto; font-family: "JetBrains Mono", monospace; font-size: 0.7rem;
+    color: #aeb9c6; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10);
+    padding: 0.28rem 0.6rem; border-radius: 7px; cursor: pointer; transition: all .15s;
+  }
+  .cmd__copy:hover { color: #fff; border-color: var(--accent); }
+  .cmd__copy.copied { color: #06210C; background: var(--accent); border-color: var(--accent); }
+  .cmd pre { margin: 0; padding: 1rem 1.1rem; overflow-x: auto; }
+  .cmd code { font-family: "JetBrains Mono", monospace; font-size: 0.84rem; line-height: 1.65; color: var(--code-text); white-space: pre; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  .cmd .tok-c { color: var(--tok-comment); font-style: italic; }
+  .cmd .tok-s { color: var(--tok-string); }
+  .cmd code .prompt { color: var(--accent); user-select: none; }
+
+  /* Callouts */
+  .note { margin: 1.3rem 0; padding: 1rem 1.1rem 1rem 1.2rem; border-radius: 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); }
+  .note.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+  .note .tag { font-family: "JetBrains Mono", monospace; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); display: block; margin-bottom: 0.3rem; }
+  .note.amber .tag { color: var(--amber); }
+  .note p { margin: 0.3rem 0 0; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 1.2rem 0; border: 1px solid var(--border); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 0.7rem 0.95rem; border-bottom: 1px solid var(--border-soft); }
+  th { background: var(--bg-elev); font-family: "Space Grotesk", sans-serif; font-weight: 600; font-size: 0.85rem; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { color: var(--text); }
+
+  /* file tree */
+  .tree { font-family: "JetBrains Mono", monospace; font-size: 0.82rem; line-height: 1.7; color: var(--text-dim); background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; overflow-x: auto; }
+  .tree b { color: var(--accent); font-weight: 600; }
+
+  .footer { max-width: var(--maxw); margin: 0 auto; padding: 3rem 0 1rem; color: var(--text-faint); font-size: 0.85rem; }
+  .footer .rule { height: 1px; background: var(--border-soft); margin-bottom: 1.5rem; }
+
+  /* reveal */
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+
+  .scrim { display: none; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    .nav-toggle { display: inline-grid; }
+    .sidebar {
+      position: fixed; top: var(--top-h); left: 0; bottom: 0; width: 280px; z-index: 45;
+      background: var(--bg-side); border-right: 1px solid var(--border);
+      transform: translateX(-105%); transition: transform .25s ease; height: auto;
+    }
+    .sidebar.open { transform: none; box-shadow: var(--shadow); }
+    .scrim.show { display: block; position: fixed; inset: var(--top-h) 0 0; background: rgba(0,0,0,0.5); z-index: 40; }
+    .content { padding: 0 1.25rem 5rem; }
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn nav-toggle" id="navToggle" aria-label="Open menu">☰</button>
+    <div class="brand">
+      <span class="logo">N</span>
+      <span>Node Field Manual <small>v1 · express</small></span>
+    </div>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="themeToggle" aria-label="Toggle light / dark theme" title="Toggle theme">
+      <span id="themeIcon">☀</span>
+    </button>
+  </header>
+
+  <div class="scrim" id="scrim"></div>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <p class="toc-title">Contents</p>
+      <nav class="toc" id="toc">
+        <a href="#intro"><span class="num">00</span> Introduction</a>
+        <a href="#install"><span class="num">01</span> Install Node &amp; npm</a>
+        <a href="#project"><span class="num">02</span> Start a project</a>
+        <a href="#server"><span class="num">03</span> Your first server</a>
+        <a href="#nodemon"><span class="num">04</span> Auto-reload (nodemon)</a>
+        <a href="#templates"><span class="num">05</span> Templates &amp; static</a>
+        <a href="#structure"><span class="num">06</span> Project structure</a>
+        <a href="#calculator"><span class="num">07</span> App 1 · Calculator</a>
+        <a href="#sqlite"><span class="num">08</span> Storing data (SQLite)</a>
+        <a href="#login"><span class="num">09</span> App 2 · Login &amp; Sign up</a>
+        <a href="#realtime"><span class="num">10</span> Going live (Socket.IO)</a>
+        <a href="#docker"><span class="num">11</span> Dockerize it</a>
+        <a href="#deploy"><span class="num">12</span> Deploy &amp; host</a>
+        <a href="#cheatsheet"><span class="num">13</span> Command cheat sheet</a>
+        <a href="#next"><span class="num">14</span> Where to next</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div class="wrap">
+
+        <!-- HERO -->
+        <section class="hero" id="top">
+          <span class="eyebrow">The Node Field Manual</span>
+          <h1>Build powerful web apps with <span class="hl">Node.js + Express</span> — from zero to deployed.</h1>
+          <p class="lead">A no-fluff, copy-as-you-go guide. If you know a little Flask, you already know most of this — we map every idea back to Python. By the end you'll have built a calculator, a login system on SQLite, and shipped it with Docker.</p>
+          <div class="chips">
+            <span class="chip">feels like <b>Flask</b></span>
+            <span class="chip">every command <b>copyable</b></span>
+            <span class="chip">real <b>live apps</b></span>
+            <span class="chip"><b>Docker</b> + hosting</span>
+          </div>
+          <div class="hero-term cmd" aria-hidden="false">
+            <div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">terminal</span></div>
+            <pre><code id="heroType"></code></pre>
+          </div>
+        </section>
+
+        <!-- 00 INTRO -->
+        <section class="chapter reveal" id="intro">
+          <p class="ch-eyebrow"><b>00</b> / Introduction</p>
+          <h2>What you're about to learn</h2>
+          <p><strong>Node.js</strong> lets you run JavaScript outside the browser — on a server. <strong>Express</strong> is the tiny, popular framework that turns Node into a web server with routes, pages, and APIs. Together they're the JavaScript answer to Python's Flask.</p>
+          <p>Coming from Flask? Here's the whole mental model in one table:</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Flask (Python)</th><th>Express (Node.js)</th></tr></thead>
+            <tbody>
+              <tr><td><code>app.py</code></td><td><code>app.js</code></td></tr>
+              <tr><td><code>pip install flask</code></td><td><code>npm install express</code></td></tr>
+              <tr><td><code>requirements.txt</code></td><td><code>package.json</code></td></tr>
+              <tr><td><code>venv/</code> · <code>site-packages</code></td><td><code>node_modules/</code></td></tr>
+              <tr><td><code>templates/</code> (Jinja2)</td><td><code>templates/</code> (Nunjucks)</td></tr>
+              <tr><td><code>static/</code></td><td><code>static/</code></td></tr>
+              <tr><td><code>render_template("x.html")</code></td><td><code>res.render("x.html")</code></td></tr>
+              <tr><td><code>@app.route("/")</code></td><td><code>app.get("/", ...)</code></td></tr>
+            </tbody>
+          </table></div>
+          <div class="note"><span class="tag">The plan</span><p>Setup → first server → templates → <strong>build a calculator</strong> → add a <strong>SQLite login</strong> → make it <strong>live</strong> with sockets → <strong>Dockerize &amp; host</strong> it. Read top to bottom and you'll go from zero to deploying real apps.</p></div>
+        </section>
+
+        <!-- 01 INSTALL -->
+        <section class="chapter reveal" id="install">
+          <p class="ch-eyebrow"><b>01</b> / Setup</p>
+          <h2>Install Node &amp; npm</h2>
+          <p>Download the <strong>LTS</strong> version from <a href="https://nodejs.org" target="_blank" rel="noopener">nodejs.org</a> and run the installer. <code>npm</code> (Node's package manager, like <code>pip</code>) comes bundled. Then check it worked:</p>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code>node -v
+npm -v</code></pre></div>
+          <p class="muted">Two version numbers means you're good to go.</p>
+        </section>
+
+        <!-- 02 PROJECT -->
+        <section class="chapter reveal" id="project">
+          <p class="ch-eyebrow"><b>02</b> / Setup</p>
+          <h2>Start a project</h2>
+          <p>Make a folder, initialize it, and install Express:</p>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code>mkdir myapp &amp;&amp; cd myapp
+npm init -y
+npm install express</code></pre></div>
+          <h3>What just happened (3 new things)</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Created</th><th>What it is</th><th>Flask equivalent</th></tr></thead>
+            <tbody>
+              <tr><td><code>package.json</code></td><td>Your project + its dependency list</td><td><code>requirements.txt</code></td></tr>
+              <tr><td><code>package-lock.json</code></td><td>Exact locked versions of everything</td><td>pinned deps / lockfile</td></tr>
+              <tr><td><code>node_modules/</code></td><td>The downloaded library code</td><td><code>venv/site-packages</code></td></tr>
+            </tbody>
+          </table></div>
+          <div class="note amber"><span class="tag">Remember</span><p><code>node_modules/</code> is big and re-generatable — <strong>never</strong> commit or upload it. Anyone can rebuild it from <code>package.json</code> with <code>npm install</code>. (Just like you'd recreate a <code>venv</code> from <code>requirements.txt</code>.)</p></div>
+        </section>
+
+        <!-- 03 SERVER -->
+        <section class="chapter reveal" id="server">
+          <p class="ch-eyebrow"><b>03</b> / Core</p>
+          <h2>Your first server</h2>
+          <p>Create a file called <code>app.js</code>:</p>
+          <div class="cmd" data-lang="js"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">app.js</span><button class="cmd__copy">Copy</button></div><pre><code>const express = require('express');
+const app = express();
+const PORT = 3000;
+
+// A route: when someone visits "/", send this back.
+app.get('/', (req, res) =&gt; {
+  res.send('Hello from Express!');
+});
+
+// Start listening.
+app.listen(PORT, () =&gt; {
+  console.log(`Running on http://localhost:${PORT}`);
+});</code></pre></div>
+          <p>Run it, then open <a href="http://localhost:3000" target="_blank" rel="noopener">http://localhost:3000</a>:</p>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code>node app.js</code></pre></div>
+          <p class="muted">Stop the server anytime with <strong>Ctrl + C</strong>.</p>
+        </section>
+
+        <!-- 04 NODEMON -->
+        <section class="chapter reveal" id="nodemon">
+          <p class="ch-eyebrow"><b>04</b> / Workflow</p>
+          <h2>Auto-reload on save (nodemon)</h2>
+          <p>Restarting by hand after every edit is painful. <strong>nodemon</strong> watches your files and restarts for you — Node's version of Flask's debug auto-reload.</p>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code># install it as a dev-only tool
+npm install --save-dev nodemon
+
+# run your app through it
+npx nodemon app.js</code></pre></div>
+          <p>Even nicer — add a script to <code>package.json</code> so you can just type <code>npm run dev</code>:</p>
+          <div class="cmd" data-lang="js"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">package.json</span><button class="cmd__copy">Copy</button></div><pre><code>"scripts": {
+  "start": "node app.js",
+  "dev": "nodemon app.js"
+}</code></pre></div>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code>npm run dev</code></pre></div>
+          <p class="muted">Now every time you save, the server reloads automatically. ⚡</p>
+        </section>
+
+        <!-- 05 TEMPLATES -->
+        <section class="chapter reveal" id="templates">
+          <p class="ch-eyebrow"><b>05</b> / Core</p>
+          <h2>Templates &amp; static files (the Flask way)</h2>
+          <p>For HTML pages with variables and loops, use <strong>Nunjucks</strong> — it's almost identical to Jinja2: same <code>{{ variable }}</code>, <code>{% for %}</code>, <code>{% if %}</code>, <code>{% extends %}</code>, <code>{% block %}</code>.</p>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code>npm install nunjucks</code></pre></div>
+          <p>Wire it up so HTML lives in <code>templates/</code> and CSS/JS/images live in <code>static/</code> — the exact Flask layout:</p>
+          <div class="cmd" data-lang="js"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">app.js</span><button class="cmd__copy">Copy</button></div><pre><code>const nunjucks = require('nunjucks');
+
+// HTML templates folder (like Flask's templates/)
+nunjucks.configure('templates', { autoescape: true, express: app });
+app.set('view engine', 'html');
+
+// Static files served at /static (like Flask's static/)
+app.use('/static', express.static('static'));
+
+// Lets you read submitted &lt;form&gt; fields (like Flask's request.form)
+app.use(express.urlencoded({ extended: true }));</code></pre></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Flask</th><th>Express + Nunjucks</th></tr></thead>
+            <tbody>
+              <tr><td><code>render_template("p.html", name=x)</code></td><td><code>res.render("p.html", { name: x })</code></td></tr>
+              <tr><td><code>{{ name }}</code></td><td><code>{{ name }}</code> (identical)</td></tr>
+              <tr><td><code>url_for('static', filename='style.css')</code></td><td><code>/static/style.css</code></td></tr>
+            </tbody>
+          </table></div>
+        </section>
+
+        <!-- 06 STRUCTURE -->
+        <section class="chapter reveal" id="structure">
+          <p class="ch-eyebrow"><b>06</b> / Core</p>
+          <h2>Project structure</h2>
+          <p>Here's the shape we'll build for the next two apps — clean and Flask-familiar:</p>
+          <div class="tree">myapp/
+├── app.js              <span class="muted"># the server + routes</span>
+├── auth.js             <span class="muted"># password hashing helpers</span>
+├── db.js               <span class="muted"># the SQLite database</span>
+├── package.json
+├── <b>templates/</b>          <span class="muted"># your HTML (Nunjucks)</span>
+│   ├── base.html       <span class="muted"># shared layout</span>
+│   ├── main.html
+│   ├── calculator-guide.html
+│   ├── login.html
+│   └── signup.html
+└── <b>static/</b>             <span class="muted"># css, js, images</span>
+    └── style.css</div>
+          <p>The <code>base.html</code> layout is shared by every page (Jinja2-style inheritance). Create it once:</p>
+          <div class="cmd" data-lang="html"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">templates/base.html</span><button class="cmd__copy">Copy</button></div><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8" /&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0" /&gt;
+  &lt;title&gt;{% block title %}My App{% endblock %}&lt;/title&gt;
+  &lt;link rel="stylesheet" href="/static/style.css" /&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main class="card"&gt;
+    {% block body %}{% endblock %}
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div>
+        </section>
+
+        <!-- 07 CALCULATOR -->
+        <section class="chapter reveal" id="calculator">
+          <p class="ch-eyebrow"><b>07</b> / Build · App 1</p>
+          <h2>A simple calculator app</h2>
+          <p>Your first real app: a form that sends two numbers to the server, which does the math and renders the result. This teaches <strong>routes</strong>, <strong>forms</strong>, and <strong>templates</strong> together.</p>
+
+          <h3>1 · The server</h3>
+          <div class="cmd" data-lang="js"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">app.js</span><button class="cmd__copy">Copy</button></div><pre><code>const express = require('express');
+const nunjucks = require('nunjucks');
+
+const app = express();
+const PORT = 3000;
+
+nunjucks.configure('templates', { autoescape: true, express: app });
+app.set('view engine', 'html');
+app.use('/static', express.static('static'));
+app.use(express.urlencoded({ extended: true }));
+
+// Home page
+app.get('/', (req, res) =&gt; res.render('main.html'));
+
+// Show the calculator form
+app.get('/calculator', (req, res) =&gt; {
+  res.render('calculator-guide.html', { result: null });
+});
+
+// Do the math when the form is submitted
+app.post('/calculate', (req, res) =&gt; {
+  const a = parseFloat(req.body.a);
+  const b = parseFloat(req.body.b);
+  const op = req.body.op;
+  let result;
+
+  if (Number.isNaN(a) || Number.isNaN(b)) {
+    result = 'Please enter two valid numbers.';
+  } else if (op === '+') result = a + b;
+  else if (op === '-') result = a - b;
+  else if (op === '*') result = a * b;
+  else if (op === '/') result = b === 0 ? 'Cannot divide by zero.' : a / b;
+  else result = 'Unknown operation.';
+
+  res.render('calculator-guide.html', { result });
+});
+
+app.listen(PORT, () =&gt; console.log(`http://localhost:${PORT}`));</code></pre></div>
+
+          <h3>2 · The home template</h3>
+          <div class="cmd" data-lang="html"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">templates/main.html</span><button class="cmd__copy">Copy</button></div><pre><code>{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block body %}
+  &lt;h1&gt;My Node App&lt;/h1&gt;
+  &lt;p&gt;Built with Express + Nunjucks.&lt;/p&gt;
+  &lt;p&gt;&lt;a href="/calculator"&gt;Open the calculator →&lt;/a&gt;&lt;/p&gt;
+{% endblock %}</code></pre></div>
+
+          <h3>3 · The calculator template</h3>
+          <div class="cmd" data-lang="html"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">templates/calculator-guide.html</span><button class="cmd__copy">Copy</button></div><pre><code>{% extends "base.html" %}
+{% block title %}Calculator{% endblock %}
+{% block body %}
+  &lt;h1&gt;Calculator&lt;/h1&gt;
+  &lt;form method="post" action="/calculate" class="calc"&gt;
+    &lt;input name="a" type="number" step="any" placeholder="First number" required /&gt;
+    &lt;select name="op"&gt;
+      &lt;option value="+"&gt;+&lt;/option&gt;
+      &lt;option value="-"&gt;−&lt;/option&gt;
+      &lt;option value="*"&gt;×&lt;/option&gt;
+      &lt;option value="/"&gt;÷&lt;/option&gt;
+    &lt;/select&gt;
+    &lt;input name="b" type="number" step="any" placeholder="Second number" required /&gt;
+    &lt;button type="submit"&gt;Calculate&lt;/button&gt;
+  &lt;/form&gt;
+
+  {% if result !== null %}
+    &lt;p class="result"&gt;Result: &lt;strong&gt;{{ result }}&lt;/strong&gt;&lt;/p&gt;
+  {% endif %}
+{% endblock %}</code></pre></div>
+
+          <h3>4 · A little style</h3>
+          <div class="cmd" data-lang="css"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">static/style.css</span><button class="cmd__copy">Copy</button></div><pre><code>body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0;
+       display: grid; place-items: center; min-height: 100vh; margin: 0; }
+.card { background: #1e293b; padding: 2rem; border-radius: 16px; min-width: 320px; }
+.calc { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+input, select, button { padding: 0.6rem 0.8rem; border-radius: 8px;
+       border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 1rem; }
+button { background: #22c55e; color: #06210c; font-weight: 700; border: none; cursor: pointer; }
+.result { margin-top: 1rem; font-size: 1.2rem; }
+a { color: #38bdf8; }</code></pre></div>
+          <p>Run <code>npm run dev</code> and open <a href="http://localhost:3000/calculator" target="_blank" rel="noopener">/calculator</a>. You just built a working web app. 🎉</p>
+        </section>
+
+        <!-- 08 SQLITE -->
+        <section class="chapter reveal" id="sqlite">
+          <p class="ch-eyebrow"><b>08</b> / Data</p>
+          <h2>Storing data with SQLite</h2>
+          <p>SQLite is a whole database in a single <code>.db</code> file — perfect for learning and small apps. We'll use the rock-solid <code>better-sqlite3</code> library.</p>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code>npm install better-sqlite3</code></pre></div>
+          <div class="note"><span class="tag">Tip</span><p>Node 24+ even ships SQLite built in (<code>require('node:sqlite')</code>), so you can go dependency-free later. <code>better-sqlite3</code> is the easiest place to start.</p></div>
+          <p>Put <strong>all</strong> database code in one file, so the rest of the app just calls simple functions:</p>
+          <div class="cmd" data-lang="js"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">db.js</span><button class="cmd__copy">Copy</button></div><pre><code>const path = require('node:path');
+const Database = require('better-sqlite3');
+
+// Path can be overridden by an env var — handy for Docker (see ch.11).
+const db = new Database(process.env.DB_PATH || path.join(__dirname, 'app.db'));
+
+// Create the users table on first run.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL
+  )
+`);
+
+const insertUser = db.prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)');
+const selectUser = db.prepare('SELECT * FROM users WHERE username = ?');
+
+function createUser(username, passwordHash) {
+  return insertUser.run(username, passwordHash).lastInsertRowid;
+}
+function findUser(username) {
+  return selectUser.get(username); // undefined if not found
+}
+
+module.exports = { createUser, findUser };</code></pre></div>
+        </section>
+
+        <!-- 09 LOGIN -->
+        <section class="chapter reveal" id="login">
+          <p class="ch-eyebrow"><b>09</b> / Build · App 2</p>
+          <h2>Login &amp; Sign up (SQLite + sessions)</h2>
+          <p>Now the real thing: users register, log in, and see a protected page. We'll <strong>hash passwords</strong> (never store them raw) and keep people logged in with a session cookie.</p>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code>npm install express-session</code></pre></div>
+
+          <h3>1 · Password hashing</h3>
+          <p>This uses Node's <strong>built-in</strong> <code>crypto</code> — no extra package — with scrypt + a random salt.</p>
+          <div class="cmd" data-lang="js"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">auth.js</span><button class="cmd__copy">Copy</button></div><pre><code>const crypto = require('node:crypto');
+const KEY_LEN = 64;
+
+// Turn a password into a storable "salt:hash" string.
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, KEY_LEN).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+// Check a password against a stored "salt:hash" (constant-time compare).
+function verifyPassword(password, stored) {
+  if (typeof stored !== 'string' || !stored.includes(':')) return false;
+  const [salt, hashHex] = stored.split(':');
+  const hash = Buffer.from(hashHex, 'hex');
+  const test = crypto.scryptSync(password, salt, KEY_LEN);
+  return hash.length === test.length &amp;&amp; crypto.timingSafeEqual(hash, test);
+}
+
+module.exports = { hashPassword, verifyPassword };</code></pre></div>
+
+          <h3>2 · The server (routes + sessions)</h3>
+          <div class="cmd" data-lang="js"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">app.js</span><button class="cmd__copy">Copy</button></div><pre><code>const express = require('express');
+const session = require('express-session');
+const nunjucks = require('nunjucks');
+const { hashPassword, verifyPassword } = require('./auth');
+const db = require('./db');
+
+const app = express();
+const PORT = 3000;
+
+nunjucks.configure('templates', { autoescape: true, express: app });
+app.set('view engine', 'html');
+app.use('/static', express.static('static'));
+app.use(express.urlencoded({ extended: true }));
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'dev-secret-change-me',
+  resave: false,
+  saveUninitialized: false,
+}));
+
+// Block pages unless logged in.
+function requireLogin(req, res, next) {
+  if (!req.session.user) return res.redirect('/login');
+  next();
+}
+
+// Protected home
+app.get('/', requireLogin, (req, res) =&gt; {
+  res.render('main.html', { user: req.session.user });
+});
+
+// Sign up
+app.get('/signup', (req, res) =&gt; res.render('signup.html', { error: null }));
+app.post('/signup', (req, res) =&gt; {
+  const { username, password } = req.body;
+  if (!username || !password) return res.render('signup.html', { error: 'Fill in both fields.' });
+  if (db.findUser(username)) return res.render('signup.html', { error: 'That username is taken.' });
+  db.createUser(username, hashPassword(password));
+  req.session.user = username;          // log them straight in
+  res.redirect('/');
+});
+
+// Log in
+app.get('/login', (req, res) =&gt; res.render('login.html', { error: null }));
+app.post('/login', (req, res) =&gt; {
+  const { username, password } = req.body;
+  const user = db.findUser(username);
+  if (!user || !verifyPassword(password, user.password_hash)) {
+    return res.render('login.html', { error: 'Invalid username or password.' });
+  }
+  req.session.user = username;
+  res.redirect('/');
+});
+
+// Log out
+app.post('/logout', (req, res) =&gt; req.session.destroy(() =&gt; res.redirect('/login')));
+
+app.listen(PORT, () =&gt; console.log(`http://localhost:${PORT}`));</code></pre></div>
+
+          <h3>3 · The templates</h3>
+          <div class="cmd" data-lang="html"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">templates/signup.html</span><button class="cmd__copy">Copy</button></div><pre><code>{% extends "base.html" %}
+{% block title %}Sign up{% endblock %}
+{% block body %}
+  &lt;h1&gt;Create account&lt;/h1&gt;
+  {% if error %}&lt;p class="error"&gt;{{ error }}&lt;/p&gt;{% endif %}
+  &lt;form method="post" action="/signup"&gt;
+    &lt;input name="username" placeholder="Username" required /&gt;
+    &lt;input name="password" type="password" placeholder="Password" required /&gt;
+    &lt;button type="submit"&gt;Sign up&lt;/button&gt;
+  &lt;/form&gt;
+  &lt;p&gt;Already have an account? &lt;a href="/login"&gt;Log in&lt;/a&gt;&lt;/p&gt;
+{% endblock %}</code></pre></div>
+
+          <div class="cmd" data-lang="html"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">templates/login.html</span><button class="cmd__copy">Copy</button></div><pre><code>{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block body %}
+  &lt;h1&gt;Welcome back&lt;/h1&gt;
+  {% if error %}&lt;p class="error"&gt;{{ error }}&lt;/p&gt;{% endif %}
+  &lt;form method="post" action="/login"&gt;
+    &lt;input name="username" placeholder="Username" required /&gt;
+    &lt;input name="password" type="password" placeholder="Password" required /&gt;
+    &lt;button type="submit"&gt;Log in&lt;/button&gt;
+  &lt;/form&gt;
+  &lt;p&gt;No account? &lt;a href="/signup"&gt;Create one&lt;/a&gt;&lt;/p&gt;
+{% endblock %}</code></pre></div>
+
+          <div class="cmd" data-lang="html"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">templates/main.html (protected)</span><button class="cmd__copy">Copy</button></div><pre><code>{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block body %}
+  &lt;h1&gt;Hello, {{ user }} 👋&lt;/h1&gt;
+  &lt;p&gt;You're logged in. This page is protected.&lt;/p&gt;
+  &lt;form method="post" action="/logout"&gt;&lt;button&gt;Log out&lt;/button&gt;&lt;/form&gt;
+{% endblock %}</code></pre></div>
+
+          <div class="note amber"><span class="tag">Security</span><p>Passwords are stored only as scrypt <strong>hashes</strong> with a random salt — never plain text. Login uses a constant-time compare, and errors stay vague ("invalid username <em>or</em> password") so attackers can't tell which half was wrong.</p></div>
+        </section>
+
+        <!-- 10 REALTIME -->
+        <section class="chapter reveal" id="realtime">
+          <p class="ch-eyebrow"><b>10</b> / Live</p>
+          <h2>Going live — real-time with Socket.IO</h2>
+          <p>This is where Node leaves Flask behind for <strong>live apps</strong> (chat, notifications, dashboards, streams). One Node process can push updates to thousands of connected browsers instantly.</p>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code>npm install socket.io</code></pre></div>
+          <p>Server side — broadcast every message to everyone:</p>
+          <div class="cmd" data-lang="js"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">app.js (snippet)</span><button class="cmd__copy">Copy</button></div><pre><code>const http = require('node:http');
+const { Server } = require('socket.io');
+
+const server = http.createServer(app);   // wrap the Express app
+const io = new Server(server);
+
+io.on('connection', (socket) =&gt; {
+  socket.on('chat:message', (text) =&gt; {
+    io.emit('chat:message', text);       // send to ALL clients
+  });
+});
+
+server.listen(PORT, () =&gt; console.log(`http://localhost:${PORT}`));</code></pre></div>
+          <p>Browser side — in a template, load the client and react instantly:</p>
+          <div class="cmd" data-lang="html"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">in your page</span><button class="cmd__copy">Copy</button></div><pre><code>&lt;script src="/socket.io/socket.io.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const socket = io();
+  socket.on('chat:message', (text) =&gt; console.log('New message:', text));
+  // send one:
+  socket.emit('chat:message', 'Hello everyone!');
+&lt;/script&gt;</code></pre></div>
+          <div class="note"><span class="tag">Why it matters</span><p>In the old one-request-per-page model, "live" means constantly refreshing. With sockets the server <em>pushes</em> to you the instant something happens — the foundation of chat, live scores, collaborative editing, and streaming UIs.</p></div>
+        </section>
+
+        <!-- 11 DOCKER -->
+        <section class="chapter reveal" id="docker">
+          <p class="ch-eyebrow"><b>11</b> / Ship</p>
+          <h2>Dockerize it</h2>
+          <p>Docker packages your app + its exact environment into an image that runs identically anywhere. Three files do it.</p>
+
+          <h3>1 · Dockerfile</h3>
+          <div class="cmd" data-lang="docker"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">Dockerfile</span><button class="cmd__copy">Copy</button></div><pre><code>FROM node:24-bookworm-slim
+WORKDIR /app
+
+# Build tools so the native better-sqlite3 can compile if needed.
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends python3 make g++ \
+    &amp;&amp; rm -rf /var/lib/apt/lists/*
+
+# Install deps first (cached unless package files change).
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+# Copy the rest of the app.
+COPY . .
+
+EXPOSE 3000
+CMD ["node", "app.js"]</code></pre></div>
+
+          <h3>2 · .dockerignore</h3>
+          <p>Critical: never copy your local <code>node_modules</code> into the image (it was built for <em>your</em> OS).</p>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">.dockerignore</span><button class="cmd__copy">Copy</button></div><pre><code>node_modules
+.env
+*.db
+*.db-wal
+*.db-shm
+.git</code></pre></div>
+
+          <h3>3 · docker-compose.yml</h3>
+          <p>Note the <strong>volume</strong> + <code>DB_PATH</code> — that's what keeps your SQLite data alive across rebuilds.</p>
+          <div class="cmd" data-lang="docker"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">docker-compose.yml</span><button class="cmd__copy">Copy</button></div><pre><code>services:
+  app:
+    container_name: myapp
+    build: .
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - DB_PATH=/app/data/app.db        # store DB on a volume
+      - SESSION_SECRET=change-this-secret
+    volumes:
+      - ./data:/app/data                # &lt;-- persists app.db on the host</code></pre></div>
+          <div class="note amber"><span class="tag">Why the volume</span><p>Without <code>./data:/app/data</code>, your database lives <em>inside</em> the container and is wiped on every <code>--build</code>. The volume maps it to a real folder on the host so users and data survive forever.</p></div>
+        </section>
+
+        <!-- 12 DEPLOY -->
+        <section class="chapter reveal" id="deploy">
+          <p class="ch-eyebrow"><b>12</b> / Ship</p>
+          <h2>Deploy &amp; host</h2>
+          <p>Upload your project (everything <em>except</em> <code>node_modules</code>) to your server, then build &amp; run it:</p>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code>docker compose up -d --build</code></pre></div>
+          <p>Check it's healthy:</p>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code>docker compose ps          # STATUS should say "Up"
+docker compose logs app    # look for your startup line
+docker compose restart app # after changing code
+docker compose down        # stop everything</code></pre></div>
+
+          <h3>Putting it on a domain (Nginx Proxy Manager)</h3>
+          <p>If you use Nginx Proxy Manager, add a <strong>Proxy Host</strong> that forwards your subdomain to the container, then issue an SSL cert on the SSL tab:</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Field</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td>Domain</td><td><code>app.yourdomain.com</code></td></tr>
+              <tr><td>Forward Hostname</td><td>your container name (or host IP)</td></tr>
+              <tr><td>Forward Port</td><td><code>3000</code></td></tr>
+              <tr><td>Websockets Support</td><td><strong>ON</strong> (required for Socket.IO!)</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note amber"><span class="tag">Live apps gotcha</span><p>If your app uses Socket.IO and the page loads but live updates don't work, it's almost always the <strong>Websockets Support</strong> toggle being off in your proxy. Turn it on.</p></div>
+
+          <h3>Fixing the "Bake / buildx" build warning</h3>
+          <p>If <code>docker compose up --build</code> warns <em>"configured to build using Bake, but buildx isn't installed"</em>, it's cosmetic — the build still works. To silence it, install buildx:</p>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code># Debian / Ubuntu package name:
+apt install docker-buildx
+
+# If that's "Unable to locate package", it lives in Docker's
+# official repo instead, under this name:
+apt install docker-buildx-plugin</code></pre></div>
+          <p class="muted">Either name works depending on how Docker was installed. The warning never breaks your build — it just falls back to the classic builder.</p>
+        </section>
+
+        <!-- 13 CHEATSHEET -->
+        <section class="chapter reveal" id="cheatsheet">
+          <p class="ch-eyebrow"><b>13</b> / Reference</p>
+          <h2>Command cheat sheet</h2>
+          <p>Every command from this guide, in one place.</p>
+
+          <h3>Project &amp; dependencies</h3>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code>npm init -y                 # create package.json
+npm install express         # add a dependency
+npm install --save-dev nodemon   # add a dev-only tool
+npm install                 # rebuild node_modules from package.json
+npm uninstall &lt;name&gt;         # remove a dependency</code></pre></div>
+
+          <h3>Running</h3>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code>node app.js        # run once
+npm run dev        # run with auto-reload (nodemon)
+# Ctrl + C to stop</code></pre></div>
+
+          <h3>If port 3000 is "already in use"</h3>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash · windows (PowerShell)</span><button class="cmd__copy">Copy</button></div><pre><code>Get-NetTCPConnection -LocalPort 3000 | Select-Object OwningProcess
+Stop-Process -Id &lt;PID&gt; -Force</code></pre></div>
+
+          <h3>Docker</h3>
+          <div class="cmd" data-lang="bash"><div class="cmd__bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cmd__label">bash</span><button class="cmd__copy">Copy</button></div><pre><code>docker compose up -d --build   # build + start in background
+docker compose ps              # status
+docker compose logs app        # view logs
+docker compose restart app     # restart after edits
+docker compose down            # stop &amp; remove</code></pre></div>
+        </section>
+
+        <!-- 14 NEXT -->
+        <section class="chapter reveal" id="next">
+          <p class="ch-eyebrow"><b>14</b> / Finish</p>
+          <h2>Where to go next</h2>
+          <p>You've gone from "what is Node?" to building and shipping real apps. To keep leveling up:</p>
+          <ul>
+            <li>Build a <strong>JSON API</strong> with <code>res.json(...)</code> and fetch it from a frontend.</li>
+            <li>Add <strong>input validation</strong> (try the <code>zod</code> library).</li>
+            <li>Swap SQLite for <strong>PostgreSQL</strong> when you outgrow a single file.</li>
+            <li>Turn the Socket.IO snippet into a full <strong>live chat</strong> or a <strong>live dashboard</strong>.</li>
+            <li>Add <code>app.set('trust proxy', 1)</code> + secure cookies once you're behind HTTPS.</li>
+          </ul>
+          <div class="note"><span class="tag">You did it</span><p>Express feels like Flask, npm feels like pip, Nunjucks feels like Jinja2 — and now Docker + a reverse proxy feels routine. That's the whole pipeline for shipping powerful, live web apps. Go build something. 🚀</p></div>
+        </section>
+
+        <footer class="footer">
+          <div class="rule"></div>
+          <p>The Node Field Manual · a single-file guide to Node.js + Express. Toggle theme top-right · click any chapter to jump · every block has a Copy button.</p>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // ---------- Theme toggle ----------
+    (function () {
+      var root = document.documentElement;
+      var btn = document.getElementById('themeToggle');
+      var icon = document.getElementById('themeIcon');
+      function sync() { icon.textContent = root.getAttribute('data-theme') === 'light' ? '🌙' : '☀'; }
+      sync();
+      btn.addEventListener('click', function () {
+        var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('nfm-theme', next); } catch (e) {}
+        sync();
+      });
+    })();
+
+    // ---------- Mobile sidebar ----------
+    (function () {
+      var sidebar = document.getElementById('sidebar');
+      var scrim = document.getElementById('scrim');
+      var toggle = document.getElementById('navToggle');
+      function close() { sidebar.classList.remove('open'); scrim.classList.remove('show'); }
+      toggle.addEventListener('click', function () {
+        sidebar.classList.toggle('open'); scrim.classList.toggle('show');
+      });
+      scrim.addEventListener('click', close);
+      sidebar.addEventListener('click', function (e) { if (e.target.tagName === 'A') close(); });
+    })();
+
+    // ---------- Tiny syntax highlight (comments + strings only, safe) ----------
+    function highlight(raw, lang) {
+      var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+      var re = lang === 'bash'
+        ? /(#[^\n]*)/g
+        : /(\/\/[^\n]*)|('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)/g;
+      var out = '', last = 0, m;
+      while ((m = re.exec(raw))) {
+        out += esc(raw.slice(last, m.index));
+        if (m[1] !== undefined) out += '<span class="tok-c">' + esc(m[1]) + '</span>';
+        else out += '<span class="tok-s">' + esc(m[2]) + '</span>';
+        last = re.lastIndex;
+        if (m.index === re.lastIndex) re.lastIndex++;
+      }
+      out += esc(raw.slice(last));
+      return out;
+    }
+    document.querySelectorAll('.cmd[data-lang]').forEach(function (block) {
+      var lang = block.getAttribute('data-lang');
+      var code = block.querySelector('code');
+      if (code) code.innerHTML = highlight(code.textContent, lang);
+    });
+
+    // ---------- Copy buttons ----------
+    document.querySelectorAll('.cmd__copy').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var code = btn.closest('.cmd').querySelector('code');
+        var text = code ? code.textContent : '';
+        navigator.clipboard.writeText(text).then(function () {
+          var old = btn.textContent;
+          btn.textContent = 'Copied!'; btn.classList.add('copied');
+          setTimeout(function () { btn.textContent = old; btn.classList.remove('copied'); }, 1400);
+        }).catch(function () { btn.textContent = 'Press Ctrl+C'; });
+      });
+    });
+
+    // ---------- Scroll-spy (active TOC link) ----------
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+      var map = {};
+      links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+      var obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) {
+            links.forEach(function (a) { a.classList.remove('active'); });
+            var a = map[en.target.id]; if (a) a.classList.add('active');
+          }
+        });
+      }, { rootMargin: '-45% 0px -50% 0px' });
+      document.querySelectorAll('.chapter, .hero').forEach(function (s) { if (s.id) obs.observe(s); });
+    })();
+
+    // ---------- Reveal on scroll ----------
+    (function () {
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce) { document.querySelectorAll('.reveal').forEach(function (e) { e.classList.add('in'); }); return; }
+      var obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); obs.unobserve(en.target); } });
+      }, { rootMargin: '0px 0px -10% 0px' });
+      document.querySelectorAll('.reveal').forEach(function (e) { obs.observe(e); });
+    })();
+
+    // ---------- Hero typing animation ----------
+    (function () {
+      var el = document.getElementById('heroType');
+      if (!el) return;
+      var lines = [
+        { t: '$ npm install express nunjucks', cls: 'prompt' },
+        { t: '$ node app.js', cls: 'prompt' },
+        { t: '✅ Running on http://localhost:3000', cls: 'ok' }
+      ];
+      var full = lines.map(function (l) { return l.t; }).join('\n');
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce) { el.textContent = full; return; }
+      var i = 0;
+      function type() {
+        if (i <= full.length) {
+          el.textContent = full.slice(0, i);
+          i += full[i] === '\n' ? 1 : 1;
+          setTimeout(type, full[i - 1] === '\n' ? 180 : 28);
+        } else {
+          el.innerHTML = el.textContent
+            .replace(/\$/g, '<span class="prompt">$</span>');
+        }
+      }
+      type();
+    })();
+  </script>
+</body>
+</html>
